@@ -1,0 +1,1668 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0b0f17">
+<title>ToneStrike — Offline Mandarin Speedrun</title>
+<style>
+  :root {
+    --bg: #0b0f17;
+    --surface: #131a27;
+    --surface-2: #1b2436;
+    --border: #263248;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --t1: #38bdf8;
+    --t2: #34d399;
+    --t3: #fbbf24;
+    --t4: #fb7185;
+    --t0: #94a3b8;
+    --accent: #3b82f6;
+    --good: #22c55e;
+    --warn: #f59e0b;
+    --bad: #ef4444;
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--bg); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+    min-height: 100dvh; overflow-x: hidden;
+  }
+  body {
+    padding: env(safe-area-inset-top, 10px) 14px calc(env(safe-area-inset-bottom, 12px) + 18px);
+    max-width: 540px; margin: 0 auto;
+  }
+  button {
+    font: inherit; color: inherit; cursor: pointer; border: none; background: none;
+    touch-action: manipulation;
+  }
+  .hidden { display: none !important; }
+
+  /* Header Bar */
+  .topbar {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 8px 0 14px; gap: 8px;
+  }
+  .brand { font-weight: 800; font-size: 18px; letter-spacing: -0.02em; display: flex; align-items: center; gap: 8px; }
+  .brand-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--t1); box-shadow: 0 0 10px var(--t1); }
+  .pill-row { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+  .toggle-pill {
+    font-size: 11.5px; font-weight: 600; padding: 6px 10px; border-radius: 999px;
+    background: var(--surface); border: 1px solid var(--border); color: var(--muted);
+  }
+  .toggle-pill.active { background: rgba(59,130,246,0.18); border-color: var(--accent); color: #93c5fd; }
+
+  /* Cards */
+  .card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 14px; margin-bottom: 12px;
+  }
+  .hero-grid {
+    display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: center;
+  }
+  .mmr-val { font-size: 32px; font-weight: 800; line-height: 1.05; font-variant-numeric: tabular-nums; }
+  .tier-badge {
+    display: inline-block; margin-top: 4px; font-size: 12px; font-weight: 700;
+    padding: 3px 9px; border-radius: 999px; background: var(--surface-2); color: var(--t1);
+    border: 1px solid var(--border);
+  }
+  .stats-strip {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px;
+    padding-top: 12px; border-top: 1px solid var(--border);
+  }
+  .stat-box { text-align: center; }
+  .stat-num { font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .stat-lbl { font-size: 10.5px; color: var(--muted); margin-top: 2px; }
+
+  /* Daily Ring */
+  .ring-wrap { position: relative; width: 64px; height: 64px; display: grid; place-items: center; }
+  .ring-wrap svg { transform: rotate(-90deg); width: 64px; height: 64px; }
+  .ring-text { position: absolute; font-size: 11px; font-weight: 700; text-align: center; line-height: 1.1; }
+
+  /* Mode Grid */
+  .mode-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+  .mode-card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 13px; text-align: left; display: flex; flex-direction: column; gap: 5px;
+    transition: transform 0.08s ease, border-color 0.15s ease;
+  }
+  .mode-card:active { transform: scale(0.98); border-color: var(--accent); }
+  .mode-tag { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--t1); }
+  .mode-title { font-size: 15px; font-weight: 700; }
+  .mode-desc { font-size: 11.5px; color: var(--muted); line-height: 1.35; }
+
+  /* 20-Tone-Pair Heatmap */
+  .section-hdr {
+    display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 10px;
+  }
+  .section-title { font-size: 13.5px; font-weight: 700; }
+  .section-sub { font-size: 11px; color: var(--muted); }
+  .heatmap {
+    display: grid; grid-template-columns: 24px repeat(5, 1fr); gap: 5px; align-items: center;
+  }
+  .hm-hdr { font-size: 10.5px; font-weight: 700; color: var(--muted); text-align: center; }
+  .hm-cell {
+    height: 40px; border-radius: 8px; border: 1px solid var(--border);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    font-size: 11px; font-weight: 700; line-height: 1.1; padding: 2px;
+  }
+  .hm-cell span { font-size: 9px; font-weight: 500; opacity: 0.85; }
+  .hm-cell:active { transform: scale(0.95); }
+
+  /* Drill Stage */
+  .stage-bar {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px;
+  }
+  .back-btn {
+    padding: 7px 12px; border-radius: 10px; background: var(--surface);
+    border: 1px solid var(--border); font-size: 12.5px; font-weight: 600;
+  }
+  .combo-pill {
+    font-size: 12px; font-weight: 800; padding: 5px 10px; border-radius: 999px;
+    background: rgba(251,191,36,0.14); color: var(--t3); border: 1px solid rgba(251,191,36,0.35);
+  }
+  .timer-track {
+    width: 100%; height: 6px; background: var(--surface-2); border-radius: 999px;
+    overflow: hidden; margin-bottom: 12px;
+  }
+  .timer-fill { height: 100%; width: 100%; background: var(--t1); transition: width 0.05s linear; }
+
+  .prompt-card { text-align: center; padding: 18px 14px; }
+  .cat-chip {
+    display: inline-block; font-size: 10.5px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: 0.06em; padding: 3px 9px; border-radius: 999px;
+    background: var(--surface-2); color: var(--muted); margin-bottom: 8px;
+  }
+  .pinyin-display { font-size: 30px; font-weight: 800; letter-spacing: 0.01em; margin: 4px 0; min-height: 40px; }
+  .hanzi-display { font-size: 20px; color: var(--muted); margin-bottom: 4px; }
+  .gloss-display { font-size: 14px; color: #cbd5e1; margin-bottom: 6px; }
+  .note-display { font-size: 12px; color: var(--t3); background: rgba(251,191,36,0.08); border-radius: 8px; padding: 7px 10px; display: inline-block; margin-top: 4px; }
+
+  .tone-1 { color: var(--t1); }
+  .tone-2 { color: var(--t2); }
+  .tone-3, .tone-30 { color: var(--t3); }
+  .tone-30 { text-decoration: underline; text-underline-offset: 4px; text-decoration-style: dotted; }
+  .tone-4 { color: var(--t4); }
+  .tone-0 { color: var(--t0); }
+
+  /* Pitch Canvas */
+  .canvas-box {
+    position: relative; width: 100%; height: 175px; background: #090d14;
+    border: 1px solid var(--border); border-radius: 12px; overflow: hidden; margin: 12px 0;
+  }
+  #pitchCanvas { width: 100%; height: 100%; display: block; }
+  .canvas-legend {
+    position: absolute; top: 8px; left: 10px; right: 10px;
+    display: flex; justify-content: space-between; font-size: 10.5px; color: var(--muted);
+    pointer-events: none;
+  }
+
+  /* Controls */
+  .ctrl-row { display: flex; gap: 8px; margin-top: 10px; }
+  .btn {
+    flex: 1; padding: 14px 12px; border-radius: 12px; font-weight: 700; font-size: 14.5px;
+    text-align: center; background: var(--surface-2); border: 1px solid var(--border);
+  }
+  .btn-primary { background: var(--accent); border-color: #60a5fa; color: #fff; }
+  .btn-mic {
+    background: linear-gradient(135deg, #2563eb, #0284c7); border-color: #38bdf8; color: #fff;
+    font-size: 15.5px; padding: 16px;
+  }
+  .btn-mic.recording {
+    background: linear-gradient(135deg, #dc2626, #ea580c); border-color: #fca5a5;
+    animation: pulse 1.1s infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(239,68,68,0.45); }
+    50% { box-shadow: 0 0 0 10px rgba(239,68,68,0); }
+  }
+
+  /* Ear Sniper Choices */
+  .choice-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; margin-top: 12px; }
+  .choice-btn {
+    background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px;
+    padding: 15px 10px; text-align: center; font-weight: 700; font-size: 17px;
+    display: flex; flex-direction: column; gap: 3px; align-items: center;
+  }
+  .choice-btn small { font-size: 11px; font-weight: 500; color: var(--muted); }
+  .choice-btn.correct { border-color: var(--good); background: rgba(34,197,94,0.16); }
+  .choice-btn.wrong { border-color: var(--bad); background: rgba(239,68,68,0.16); }
+
+  /* Feedback HUD */
+  .hud {
+    border-radius: 12px; padding: 12px; margin-top: 12px;
+    background: var(--surface-2); border: 1px solid var(--border);
+  }
+  .hud-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .decision-badge {
+    font-size: 11.5px; font-weight: 800; padding: 4px 10px; border-radius: 999px; text-transform: uppercase;
+  }
+  .dec-pass { background: rgba(34,197,94,0.18); color: #86efac; }
+  .dec-mid { background: rgba(245,158,11,0.18); color: #fcd34d; }
+  .dec-fix { background: rgba(239,68,68,0.18); color: #fca5a5; }
+  .mmr-delta { font-weight: 800; font-size: 15px; font-variant-numeric: tabular-nums; }
+  .mmr-pos { color: #86efac; }
+  .mmr-neg { color: #fca5a5; }
+  .sub-bars { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 10px 0 8px; }
+  .mini-bar-lbl { font-size: 10.5px; color: var(--muted); display: flex; justify-content: space-between; }
+  .mini-bar-track { height: 5px; background: #0f172a; border-radius: 999px; margin-top: 3px; overflow: hidden; }
+  .mini-bar-fill { height: 100%; background: var(--t1); }
+  .tip-text { font-size: 12.5px; line-height: 1.4; color: #e2e8f0; }
+
+  /* Boss Mission Checklist */
+  .mission-list { display: flex; flex-direction: column; gap: 6px; margin: 8px 0 12px; text-align: left; }
+  .mission-item {
+    font-size: 12px; padding: 7px 10px; border-radius: 8px; background: var(--surface-2);
+    border: 1px solid var(--border); display: flex; align-items: center; gap: 8px;
+  }
+  .mission-item.done { border-color: rgba(34,197,94,0.45); color: #86efac; }
+  .npc-bubble {
+    background: #172554; border: 1px solid #1d4ed8; border-radius: 12px;
+    padding: 11px 12px; text-align: left; margin-bottom: 10px;
+  }
+  .npc-lbl { font-size: 10.5px; font-weight: 700; color: #93c5fd; text-transform: uppercase; margin-bottom: 3px; }
+
+  /* Telemetry Drawer */
+  details.telemetry { margin-top: 10px; font-size: 11.5px; color: var(--muted); }
+  details.telemetry pre {
+    background: #090d14; padding: 10px; border-radius: 8px; overflow-x: auto;
+    font-size: 11px; color: #cbd5e1; margin-top: 6px;
+  }
+  .diag-banner {
+    background: rgba(245,158,11,0.12); border: 1px solid rgba(245,158,11,0.35);
+    color: #fde68a; border-radius: 10px; padding: 10px 12px; font-size: 12px;
+    line-height: 1.4; margin-bottom: 10px;
+  }
+  .footer-tools { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+  .small-btn {
+    font-size: 11.5px; padding: 7px 10px; border-radius: 8px;
+    background: var(--surface); border: 1px solid var(--border); color: var(--muted);
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand"><span class="brand-dot"></span>ToneStrike</div>
+  <div class="pill-row">
+    <button id="btnAudioSrc" class="toggle-pill" title="Switch audio playback source">Tone Synth</button>
+    <button id="btnHanzi" class="toggle-pill">Hanzi: Off</button>
+    <button id="btnZen" class="toggle-pill">Zen: Off</button>
+  </div>
+</header>
+
+<div id="httpsWarn" class="diag-banner hidden">
+  <strong>Offline Mic Notice:</strong> Opened outside HTTPS (<code>file://</code> or plain HTTP). Your phone browser blocks microphone capture here. <strong>Ear Sniper</strong> works 100% now; host over HTTPS (Netlify Drop / GitHub Pages) to unlock live mic Pitch Blade &amp; Shadow Surge.
+</div>
+
+<!-- HOME ARENA VIEW -->
+<main id="homeView">
+  <section class="card">
+    <div class="hero-grid">
+      <div>
+        <div id="mmrDisplay" class="mmr-val">1200 <span style="font-size:13px;font-weight:600;color:var(--muted)">MMR</span></div>
+        <div id="tierDisplay" class="tier-badge">Silver • Sandhi Fluidity</div>
+      </div>
+      <div class="ring-wrap" title="3-minute daily goal">
+        <svg viewBox="0 0 64 64">
+          <circle cx="32" cy="32" r="27" fill="none" stroke="#1e293b" stroke-width="6"/>
+          <circle id="goalArc" cx="32" cy="32" r="27" fill="none" stroke="#38bdf8" stroke-width="6"
+                  stroke-linecap="round" stroke-dasharray="169.6" stroke-dashoffset="169.6"/>
+        </svg>
+        <div id="goalText" class="ring-text">0/3m</div>
+      </div>
+    </div>
+    <div class="stats-strip">
+      <div class="stat-box">
+        <div id="streakVal" class="stat-num">1d</div>
+        <div class="stat-lbl">Streak (<span id="shieldVal">2</span> shields)</div>
+      </div>
+      <div class="stat-box">
+        <div id="dueVal" class="stat-num">44</div>
+        <div class="stat-lbl">FSRS-6 Due</div>
+      </div>
+      <div class="stat-box">
+        <div id="masteredVal" class="stat-num">0/44</div>
+        <div class="stat-lbl">Mastered</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="mode-grid">
+    <button class="mode-card" onclick="startMode('ear_sniper')">
+      <span class="mode-tag">Mode 1 • Perception</span>
+      <span class="mode-title">Ear Sniper</span>
+      <span class="mode-desc">6-talker HVPT speed duels. Works 100% without mic.</span>
+    </button>
+    <button class="mode-card" onclick="startMode('pitch_blade')">
+      <span class="mode-tag" style="color:var(--t2)">Mode 2 • Articulation</span>
+      <span class="mode-title">Pitch Blade</span>
+      <span class="mode-desc">Live YIN + DTW pitch trace on tone pairs &amp; sandhi.</span>
+    </button>
+    <button class="mode-card" onclick="startMode('shadow_surge')">
+      <span class="mode-tag" style="color:var(--t3)">Mode 3 • Chunks</span>
+      <span class="mode-title">Shadow Surge</span>
+      <span class="mode-desc">5-rep cap, Pinyin fade on Pass 2, 1.25x speed ramp.</span>
+    </button>
+    <button class="mode-card" onclick="startMode('boss_sparring')">
+      <span class="mode-tag" style="color:var(--t4)">Mode 4 • Mission</span>
+      <span class="mode-title">Boss Sparring</span>
+      <span class="mode-desc">90s Beijing Tea Shop survival (offline local scorer).</span>
+    </button>
+  </section>
+
+  <section class="card">
+    <div class="section-hdr">
+      <div class="section-title">20-Tone-Pair Mastery Heatmap</div>
+      <div class="section-sub">Tap any cell for a 5-rep blitz</div>
+    </div>
+    <div id="heatmapGrid" class="heatmap"></div>
+  </section>
+
+  <div class="footer-tools">
+    <button class="small-btn" onclick="toggleVacation()" id="btnVac">Vacation: Off</button>
+    <button class="small-btn" onclick="exportBackup()">Export Progress</button>
+    <button class="small-btn" onclick="importBackup()">Import Progress</button>
+    <button class="small-btn" onclick="resetProgress()" style="color:#fca5a5">Reset</button>
+  </div>
+</main>
+
+<!-- ACTIVE DRILL VIEW -->
+<main id="drillView" class="hidden">
+  <div class="stage-bar">
+    <button class="back-btn" onclick="exitDrill()">← Arena</button>
+    <div id="modeBadge" style="font-size:12.5px;font-weight:700;color:var(--muted)">Pitch Blade</div>
+    <div id="comboBadge" class="combo-pill">1.0x</div>
+  </div>
+
+  <div id="timerTrack" class="timer-track"><div id="timerFill" class="timer-fill"></div></div>
+
+  <!-- Boss Sparring Header (only in mode 4) -->
+  <div id="bossPanel" class="hidden">
+    <div class="card" style="padding:11px 12px">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+        <strong style="font-size:13px">Beijing Tea Shop Mission</strong>
+        <span id="bossClock" style="font-weight:800;color:var(--t4);font-variant-numeric:tabular-nums">90s</span>
+      </div>
+      <div id="missionList" class="mission-list"></div>
+      <div class="npc-bubble">
+        <div class="npc-lbl">Barista (老板)</div>
+        <div id="npcLine" style="font-size:14.5px;font-weight:700">Nǐ hǎo! Nǐ yào hē diǎnr shénme?</div>
+        <div id="npcGloss" style="font-size:11.5px;color:#bfdbfe;margin-top:2px">"Hi! What would you like to drink?"</div>
+      </div>
+    </div>
+  </div>
+
+  <section class="card prompt-card">
+    <div id="catChip" class="cat-chip">Tone Pair • 3+1 Half-Third</div>
+    <div id="pinyinEl" class="pinyin-display"></div>
+    <div id="hanziEl" class="hanzi-display hidden"></div>
+    <div id="glossEl" class="gloss-display"></div>
+    <div id="noteEl" class="note-display"></div>
+
+    <!-- Shadow Surge controls -->
+    <div id="shadowMeta" class="hidden" style="margin-top:10px;display:flex;justify-content:center;gap:8px;align-items:center">
+      <span id="repCapBadge" class="toggle-pill">Rep 1 / 5</span>
+      <button id="btnSpeedRamp" class="toggle-pill" onclick="toggleShadowSpeed()">Speed: 1.0x</button>
+    </div>
+
+    <!-- Pitch Canvas (Modes 2, 3, 4) -->
+    <div id="canvasBox" class="canvas-box">
+      <canvas id="pitchCanvas"></canvas>
+      <div class="canvas-legend">
+        <span>Target contour (dashed)</span>
+        <span id="liveHzLabel" style="color:var(--t1)">Ready</span>
+      </div>
+    </div>
+
+    <!-- Ear Sniper Choices (Mode 1) -->
+    <div id="choiceGrid" class="choice-grid hidden"></div>
+
+    <!-- Mic & Replay Controls -->
+    <div id="audioCtrlRow" class="ctrl-row">
+      <button class="btn" id="btnReplay" onclick="playCurrentAudio()">🔊 Play (<span id="talkerLbl">T1</span>)</button>
+      <button class="btn btn-mic" id="btnMic" onclick="toggleMicRecording()">🎙️ Tap to Speak</button>
+    </div>
+
+    <div id="micFallbackRow" class="hidden" style="margin-top:8px">
+      <button class="btn" style="width:100%;font-size:12.5px" onclick="simulateBossPass()">No Mic? Tap to Complete Turn (Practice Mode)</button>
+    </div>
+
+    <!-- Post-Rep Feedback HUD -->
+    <div id="feedbackHud" class="hud hidden">
+      <div class="hud-top">
+        <div>
+          <span id="decBadge" class="decision-badge dec-pass">PASS</span>
+          <strong id="scoreNum" style="margin-left:6px;font-size:17px">88/100</strong>
+        </div>
+        <div id="mmrDeltaEl" class="mmr-delta mmr-pos">+42 MMR</div>
+      </div>
+      <div id="subBars" class="sub-bars">
+        <div>
+          <div class="mini-bar-lbl"><span>Melody</span><span id="mVal">90</span></div>
+          <div class="mini-bar-track"><div id="mFill" class="mini-bar-fill" style="width:90%"></div></div>
+        </div>
+        <div>
+          <div class="mini-bar-lbl"><span>Range</span><span id="rVal">85</span></div>
+          <div class="mini-bar-track"><div id="rFill" class="mini-bar-fill" style="width:85%;background:var(--t2)"></div></div>
+        </div>
+        <div>
+          <div class="mini-bar-lbl"><span>Timing</span><span id="dVal">88</span></div>
+          <div class="mini-bar-track"><div id="dFill" class="mini-bar-fill" style="width:88%;background:var(--t3)"></div></div>
+        </div>
+      </div>
+      <div id="tipEl" class="tip-text"></div>
+      <div class="ctrl-row" style="margin-top:10px">
+        <button class="btn" onclick="retryCurrent()">↻ Retry</button>
+        <button class="btn btn-primary" id="btnNext" onclick="nextRep()">Next Rep →</button>
+      </div>
+      <details class="telemetry">
+        <summary>Engine Telemetry (SRT-Elo + FSRS-6)</summary>
+        <pre id="telemetryPre"></pre>
+      </details>
+    </div>
+  </section>
+</main>
+
+<script>
+(() => {
+  'use strict';
+
+  // =========================================================================
+  // 1. SYNTHETIC SPOKEN CONTOUR GENERATOR (CHAO 5-LEVEL -> SEMITONES)
+  // =========================================================================
+  // Encodes authentic spoken sandhi (30 = half-third 21, 0 = context-dependent neutral)
+  function chaoCurveForTone(tone, prevTone) {
+    // Map Chao 1..5 scale to semitones relative to mid-register (3 -> 0 st, 1 -> -5 st, 5 -> +4.5 st)
+    switch (tone) {
+      case 1: return [4.2, 4.2, 4.2, 4.2, 4.2];        // 55 high-level
+      case 2: return [-0.5, 0.2, 1.5, 3.0, 4.4];       // 35 rising
+      case 3: return [-2.2, -4.4, -5.0, -3.2, 0.5];    // 214 full dipping (prepausal)
+      case 30: return [-2.0, -3.6, -4.6, -4.9, -4.8];  // 21 half-third (connected speech)
+      case 4: return [4.8, 2.8, 0.2, -2.5, -4.6];      // 51 sharp fall
+      case 0: {                                         // Neutral pitch depends on preceding tone
+        const lvl = prevTone === 1 ? -2.2 : prevTone === 2 ? 0.0 : (prevTone === 3 || prevTone === 30) ? 2.2 : -4.2;
+        return [lvl, lvl - 0.3, lvl - 0.5];
+      }
+      default: return [0, 0, 0, 0];
+    }
+  }
+
+  function resampleLinear(arr, targetLen) {
+    if (!arr.length) return new Array(targetLen).fill(0);
+    if (arr.length === 1) return new Array(targetLen).fill(arr[0]);
+    const out = new Array(targetLen);
+    for (let i = 0; i < targetLen; i++) {
+      const pos = (i / (targetLen - 1)) * (arr.length - 1);
+      const lo = Math.floor(pos), hi = Math.min(arr.length - 1, lo + 1);
+      const frac = pos - lo;
+      out[i] = arr[lo] * (1 - frac) + arr[hi] * frac;
+    }
+    return out;
+  }
+
+  function median(nums) {
+    if (!nums.length) return 0;
+    const s = nums.slice().sort((a, b) => a - b);
+    const m = Math.floor(s.length / 2);
+    return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
+  }
+
+  function percentile(sorted, p) {
+    if (!sorted.length) return 0;
+    const idx = Math.max(0, Math.min(sorted.length - 1, Math.floor((sorted.length - 1) * p)));
+    return sorted[idx];
+  }
+
+  function buildReferenceContour(toneSeq, pts = 32) {
+    let raw = [];
+    toneSeq.forEach((t, idx) => {
+      const prev = idx > 0 ? toneSeq[idx - 1] : 1;
+      raw = raw.concat(chaoCurveForTone(t, prev));
+    });
+    const res = resampleLinear(raw, pts);
+    const med = median(res);
+    return res.map(v => Number((v - med).toFixed(2)));
+  }
+
+  // =========================================================================
+  // 2. 44-ITEM SPOKEN MANDARIN SEED CURRICULUM
+  // =========================================================================
+  const RAW_SEED = [
+    // 20 Essential Disyllabic Tone Pairs (4x5 matrix: T1..T4 x T1,T2,T3,T4,T0)
+    ['tp_11','tone_pair','今天','jīntiān','jīntiān',[1,1],'today','Hold both syllables high and level (55 + 55).',900,-0.4],
+    ['tp_12','tone_pair','中国','zhōngguó','zhōngguó',[1,2],'China','Stay high on zhōng, then launch cleanly up on guó.',900,-0.2],
+    ['tp_13','tone_pair','冰水','bīngshuǐ','bīngshuǐ',[1,3],'ice water','High flat bīng, then drop deep into vocal fry on shuǐ.',950,-0.1],
+    ['tp_14','tone_pair','高兴','gāoxìng','gāoxìng',[1,4],'happy','High level gāo, then crisp karate-chop fall on xìng.',900,-0.3],
+    ['tp_10','tone_pair','妈妈','māma','māma',[1,0],'mom','High mā followed by a light, lower ma (level 2).',800,-0.5],
+
+    ['tp_21','tone_pair','明天','míngtiān','míngtiān',[2,1],'tomorrow','Rise smoothly into a locked high plateau on tiān.',900,-0.1],
+    ['tp_22','tone_pair','学习','xuéxí','xuéxí',[2,2],'to study','Reset slightly lower before the second rise on xí.',950,0.1],
+    ['tp_23','tone_pair','啤酒','píjiǔ','píjiǔ',[2,3],'beer','Crisp rising pí, then drop deep and low on jiǔ.',950,0.1],
+    ['tp_24','tone_pair','时间','shíjiān','shíjiān',[2,4],'time','Quick rise then sharp drop; contrast peak-to-drop.',900,0.0],
+    ['tp_20','tone_pair','爷爷','yéye','yéye',[2,0],'grandpa','Rise on yé, drop lightly to mid-pitch on ye.',800,-0.3],
+
+    ['tp_31','tone_pair','北京','Běijīng','Běijīng',[30,1],'Beijing','Half-third (21): drop low on Běi and NEVER dip up before jīng.',900,0.2],
+    ['tp_32','tone_pair','语言','yǔyán','yǔyán',[30,2],'language','Stay flat and low (21) on yǔ, then climb smoothly on yán.',950,0.3],
+    ['tp_33','tone_pair','你好','nǐ hǎo','ní hǎo',[2,3],'hello','3+3 sandhi! Pronounce nǐ as a clean 2nd tone (ní hǎo).',950,0.0],
+    ['tp_34','tone_pair','感谢','gǎnxiè','gǎnxiè',[30,4],'to thank','Low flat half-third gǎn (21) jumps up to sharp falling xiè.',950,0.25],
+    ['tp_30','tone_pair','奶奶','nǎinai','nǎinai',[30,0],'grandma','NOT 3+3 sandhi! Low half-third nǎi, then light higher nai.',850,0.2],
+
+    ['tp_41','tone_pair','汽车','qìchē','qìchē',[4,1],'car','Sharp fall on qì, then snap immediately back up to high chē.',900,0.0],
+    ['tp_42','tone_pair','问题','wèntí','wèntí',[4,2],'question','Fall down on wèn, bounce immediately upward on tí.',950,0.15],
+    ['tp_43','tone_pair','电脑','diànnǎo','diànnǎo',[4,3],'computer','Fall sharply then stay extra low into creaky nǎo.',950,0.1],
+    ['tp_44','tone_pair','再见','zàijiàn','zàijiàn',[4,4],'goodbye','Two crisp high-to-low drops—re-lift pitch before jiàn.',900,-0.2],
+    ['tp_40','tone_pair','爸爸','bàba','bàba',[4,0],'dad','Sharp fall bà followed by an ultra-short low neutral ba.',800,-0.4],
+
+    // 8 Sandhi Trap Drills
+    ['sd_1','sandhi_drill','不是','bù shì','bú shì',[2,4],'is not','不 before Tone 4 always rises to Tone 2 (bú shì).',850,0.2],
+    ['sd_2','sandhi_drill','不要','bù yào','bú yào',[2,4],'do not want','不 shifts to 2nd tone bú before 4th-tone yào.',850,0.2],
+    ['sd_3','sandhi_drill','是不是','shì bù shì','shì bu shì',[4,0,4],'is it or not?','Inside A-不-A questions, bu turns ultra-light neutral.',1100,0.3],
+    ['sd_4','sandhi_drill','一个','yī gè','yí gè',[2,4],'one (piece)','一 before Tone 4 shifts to rising Tone 2 (yí gè).',850,0.25],
+    ['sd_5','sandhi_drill','一天','yī tiān','yì tiān',[4,1],'one day','一 before Tones 1/2/3 shifts to falling Tone 4 (yì tiān).',850,0.25],
+    ['sd_6','sandhi_drill','第一','dì yī','dì yī',[4,1],'first (ordinal)','Trap! Ordinals & counting keep 一 in original Tone 1 (yī).',900,0.35],
+    ['sd_7','sandhi_drill','好吃','hǎochī','hǎochī',[30,1],'delicious','Keep hǎo as flat low half-third (21); never sing a 214 rise.',900,0.2],
+    ['sd_8','sandhi_drill','我很好','wǒ hěn hǎo','wǒ hén hǎo',[30,2,3],'I am very good','1+2 grouping: wǒ (half-3rd 21) + hén (T2) + hǎo (T3).',1200,0.45],
+
+    // 6 Consonant & Aspiration Contrasts (Ear Sniper + Pitch Blade)
+    ['cc_1','consonant_contrast','知道','zhīdào','zhīdào',[1,4],'to know','Unaspirated retroflex zh (curled tongue, zero puff of air).',900,0.3],
+    ['cc_2','consonant_contrast','吃饭','chīfàn','chīfàn',[1,4],'to eat','Heavily aspirated retroflex ch—burst of air vs. zh.',900,0.35],
+    ['cc_3','consonant_contrast','机器','jīqì','jīqì',[1,4],'machine','Alveolo-palatal j (flat tongue tip behind lower teeth) + aspirated q.',950,0.4],
+    ['cc_4','consonant_contrast','师父','shīfu','shīfu',[1,0],'master / driver','Retroflex sh (curled back) vs. smiling flat palatal x.',850,0.3],
+    ['cc_5','consonant_contrast','希望','xīwàng','xīwàng',[1,4],'to hope','Smile-shaped alveolo-palatal xī (no tongue curl).',900,0.3],
+    ['cc_6','consonant_contrast','早草','zǎo cǎo','záo cǎo',[2,3],'early grass (contrast)','Unaspirated z vs. heavy puff of air on c (plus 3+3 sandhi!).',950,0.45],
+
+    // 10 High-Frequency Spoken Chunks & Flow Phrases (Shadow Surge)
+    ['ch_1','spoken_chunk','我想去吃饭','wǒ xiǎng qù chīfàn','wó xiǎng qù chīfàn',[2,30,4,1,4],'I feel like grabbing a meal','Chain wó(2) + xiǎng(21) + qù(4) smoothly as one unit.',1800,0.3],
+    ['ch_2','spoken_chunk','我要一杯热茶','wǒ yào yī bēi rè chá','wǒ yào yì bēi rè chá',[30,4,4,1,4,2],'I would like a cup of hot tea','Apply 一 sandhi (yì bēi) and low half-third wǒ.',2100,0.35],
+    ['ch_3','spoken_chunk','请问火车站在哪儿','qǐngwèn huǒchēzhàn zài nǎr','qǐngwèn huǒchēzhàn zài nǎr',[30,4,30,1,4,4,3],'Excuse me, where is the train station?','Both qǐng and huǒ are flat low half-thirds (21).',2400,0.5],
+    ['ch_4','spoken_chunk','这个多少钱','zhège duōshao qián','zhège duōshao qián',[4,0,1,0,2],'How much is this?','Keep ge and shao light and quick; rise cleanly on qián.',1700,0.2],
+    ['ch_5','spoken_chunk','你觉得呢','nǐ juéde ne','nǐ juéde ne',[30,2,0,0],'What do you think?','Classic turn-yielding chunk: low nǐ, rise jué, light de-ne.',1400,0.25],
+    ['ch_6','spoken_chunk','对对对好啊','duì duì duì hǎo a','duì duì duì hǎo wa',[4,4,4,30,0],'Right, right, sounds great!','Rapid backchannel agreement; final 啊 blends into light wa.',1800,0.3],
+    ['ch_7','spoken_chunk','不好意思打扰一下','bù hǎoyìsi dǎrǎo yīxià','bù hǎoyìsi dárǎo yíxià',[4,30,4,0,2,30,2,4],'Sorry to bother you','Polite opener: dárǎo (3+3->2+3) and yíxià (一->T2).',2500,0.6],
+    ['ch_8','spoken_chunk','说实话这个有点难','shuō shíhuà zhège yǒudiǎn nán','shuō shíhuà zhège yóudiǎn nán',[1,2,4,4,0,2,30,2],'Honestly, this is a bit tough','Sentence starter + yóudiǎn (3+3->2+21) before nán.',2500,0.55],
+    ['ch_9','spoken_chunk','原来是这样呀','yuánlái shì zhèyàng ya','yuánlái shì zhèyàng ya',[2,2,4,4,4,0],'Oh, so that is how it is!','Fixed emotional chunk; keep final ya light and warm.',2000,0.4],
+    ['ch_10','spoken_chunk','休息一下吧','xiūxi yīxià ba','xiūxi yíxià ba',[1,0,2,4,0],'Let us take a quick break','Soft suggestion with neutral 吧 (ba) and yíxià sandhi.',1700,0.3]
+  ];
+
+  const SEED_ITEMS = RAW_SEED.map(r => {
+    const pts = r[1] === 'spoken_chunk' ? 64 : 32;
+    return {
+      id: r[0], category: r[1], hanzi: r[2], pinyinDict: r[3], pinyinSpoken: r[4],
+      toneSeq: r[5], englishGloss: r[6], pragmaticNote: r[7], targetDurationMs: r[8],
+      initialDelta: r[9], referenceContour: buildReferenceContour(r[5], pts)
+    };
+  });
+  const ITEM_MAP = Object.fromEntries(SEED_ITEMS.map(i => [i.id, i]));
+
+  // Virtual HVPT Talker Profiles (6 voices: 3 male, 3 female base registers)
+  const TALKERS = [
+    { id: 'M1', gender: 'M', baseHz: 112, rate: 0.96 },
+    { id: 'F1', gender: 'F', baseHz: 218, rate: 1.00 },
+    { id: 'M2', gender: 'M', baseHz: 132, rate: 1.05 },
+    { id: 'F2', gender: 'F', baseHz: 242, rate: 0.95 },
+    { id: 'M3', gender: 'M', baseHz: 98,  rate: 0.92 },
+    { id: 'F3', gender: 'F', baseHz: 196, rate: 1.08 }
+  ];
+
+  // =========================================================================
+  // 3. FSRS-6 (21 DEFAULT WEIGHTS, TARGET RETENTION = 0.85) + SRT-ELO ENGINE
+  // =========================================================================
+  const W = [0.212, 1.2931, 2.3065, 8.2956, 6.4133, 0.8334, 3.0194, 0.001, 1.8722, 0.1666, 0.796, 1.4835, 0.0614, 0.2629, 1.6483, 0.6014, 1.8729, 0.5425, 0.0912, 0.0658, 0.1542];
+  const W20 = W[20];
+  const FSRS_FACTOR = Math.pow(0.9, -1 / W20) - 1;
+  const TARGET_RETENTION = 0.85;
+
+  function fsrsRetrievability(elapsedDays, S) {
+    if (!S || S <= 0) return 0;
+    return Math.pow(1 + FSRS_FACTOR * (Math.max(0, elapsedDays) / S), -W20);
+  }
+
+  function fsrsNextInterval(S, r = TARGET_RETENTION) {
+    return Math.max(0.05, (S / FSRS_FACTOR) * (Math.pow(r, -1 / W20) - 1));
+  }
+
+  function fsrsInitD(G) {
+    return Math.min(10, Math.max(1, W[4] - Math.exp(W[5] * (G - 1)) + 1));
+  }
+
+  function fsrsStep(card, grade, nowMs) {
+    const DAY_MS = 86400000;
+    if (!card || !card.lastReviewMs) {
+      const S = W[grade - 1];
+      const D = fsrsInitD(grade);
+      const interval = fsrsNextInterval(S);
+      return { S, D, reps: 1, lapses: grade === 1 ? 1 : 0, lastReviewMs: nowMs, dueMs: nowMs + interval * DAY_MS, intervalDays: interval };
+    }
+    const elapsedDays = Math.max(0, (nowMs - card.lastReviewMs) / DAY_MS);
+    let S = card.S, D = card.D;
+    const R = fsrsRetrievability(elapsedDays, S);
+
+    // Difficulty update with mean reversion
+    const deltaD = -W[6] * (grade - 3);
+    const Dprime = D + deltaD * ((10 - D) / 9);
+    const Dnew = Math.min(10, Math.max(1, W[7] * fsrsInitD(4) + (1 - W[7]) * Dprime));
+
+    let Snew;
+    if (elapsedDays < 0.5) {
+      // Same-day FSRS-6 update with diminishing returns (w19)
+      const sInc = Math.exp(W[17] * (grade - 3 + W[18])) * Math.pow(S, -W[19]);
+      Snew = grade >= 2 ? Math.max(S, S * sInc) : Math.min(S, S * sInc);
+    } else if (grade === 1) {
+      // Lapse stability capped by same-day cap
+      const Sf = W[11] * Math.pow(Dnew, -W[12]) * (Math.pow(S + 1, W[13]) - 1) * Math.exp(W[14] * (1 - R));
+      Snew = Math.max(0.1, Math.min(Sf, S * Math.exp(W[17] * W[18])));
+    } else {
+      // Successful recall stability growth
+      const h = grade === 2 ? W[15] : 1;
+      const b = grade === 4 ? W[16] : 1;
+      const A = Math.exp(W[8]) * (11 - Dnew) * Math.pow(S, -W[9]) * (Math.exp(W[10] * (1 - R)) - 1) * h * b;
+      Snew = S * (1 + A);
+    }
+    const interval = fsrsNextInterval(Snew);
+    return {
+      S: Number(Snew.toFixed(4)), D: Number(Dnew.toFixed(4)),
+      reps: (card.reps || 0) + 1, lapses: (card.lapses || 0) + (grade === 1 ? 1 : 0),
+      lastReviewMs: nowMs, dueMs: nowMs + interval * DAY_MS, intervalDays: Number(interval.toFixed(2))
+    };
+  }
+
+  function autoFsrsGrade(correct, toneScore, rtMs, deadlineMs) {
+    if (!correct || toneScore < 65) return 1;
+    const ratio = rtMs / deadlineMs;
+    if (toneScore >= 88 && ratio <= 0.40) return 4;
+    if (toneScore >= 78 && ratio <= 0.70) return 3;
+    return 2;
+  }
+
+  // Signed Residual Time Elo (Maris & van der Maas + Pelanek K + Glicko-2 RD)
+  function expectedSRT(theta, delta) {
+    const diff = theta - delta;
+    if (Math.abs(diff) < 1e-4) return (diff / 3) - (Math.pow(diff, 3) / 45);
+    if (diff > 50) return 1 - 1 / diff;
+    if (diff < -50) return -1 - 1 / diff;
+    return (1 / Math.tanh(diff)) - (1 / diff);
+  }
+
+  function getTier(mmr) {
+    if (mmr < 900) return 'Iron • Tonal Calibration';
+    if (mmr < 1150) return 'Bronze • Survival Core';
+    if (mmr < 1400) return 'Silver • Sandhi Fluidity';
+    if (mmr < 1700) return 'Gold • Chunk Velocity';
+    if (mmr < 2000) return 'Platinum • Sparring Ready';
+    if (mmr < 2300) return 'Diamond • Rapid Production';
+    if (mmr < 2600) return 'Master • Native Cadence';
+    return 'Grandmaster • Zero-Latency';
+  }
+
+  function updateAdaptiveState(itemId, correct, toneScore, rtMs, deadlineMs) {
+    const now = Date.now();
+    const st = state.items[itemId];
+    const x = (correct && toneScore >= 70) ? 1 : 0;
+    const tNorm = Math.min(1, Math.max(0, rtMs / deadlineMs));
+    const sObs = (2 * x - 1) * (1 - tNorm);
+    const eS = expectedSRT(state.profile.theta, st.delta);
+
+    const kBase = Math.max(0.12, 0.8 / (1 + 0.05 * st.attempts));
+    const rdBoost = Math.min(2.0, Math.max(0.8, state.profile.rd / 65));
+    const kEff = kBase * rdBoost;
+
+    const dTheta = kEff * (sObs - eS);
+    const oldMmr = state.profile.mmr;
+    state.profile.theta += dTheta;
+    st.delta -= 0.35 * dTheta;
+    state.profile.rd = Math.max(45, state.profile.rd * 0.94);
+    state.profile.mmr = Math.round(Math.min(3000, Math.max(100, 1200 + 250 * state.profile.theta)));
+    state.profile.tier = getTier(state.profile.mmr);
+    const mmrDelta = state.profile.mmr - oldMmr;
+
+    // Combo multiplier (soft cap 2.5x)
+    state.profile.comboStreak = x === 1 ? state.profile.comboStreak + 1 : 0;
+    const multiplier = Math.min(2.5, Number((1.0 + 0.1 * state.profile.comboStreak).toFixed(2)));
+
+    // FSRS-6 & EMA Mastery
+    const grade = autoFsrsGrade(correct, toneScore, rtMs, deadlineMs);
+    st.fsrs = fsrsStep(st.fsrs, grade, now);
+    st.attempts += 1;
+    st.correctStreak = x === 1 ? st.correctStreak + 1 : 0;
+    st.emaMastery = Number((0.75 * st.emaMastery + 0.25 * x).toFixed(3));
+    st.rts = (st.rts || []).concat(Math.round(rtMs)).slice(-8);
+    st.medianRtMs = Math.round(median(st.rts));
+
+    // Daily goal (credit ~12s per active rep)
+    state.profile.dailySeconds += Math.max(8, Math.min(25, Math.round(rtMs / 1000) + 6));
+    updateStreakOnActivity();
+    saveState();
+
+    return { x, sObs, eS, kEff, mmrDelta, multiplier, grade, nextIntervalDays: st.fsrs.intervalDays };
+  }
+
+  // =========================================================================
+  // 4. PERSISTENT STATE & STREAK SHIELD LOGIC
+  // =========================================================================
+  const STORAGE_KEY = 'tonestrike_v1_state';
+
+  function defaultState() {
+    const items = {};
+    SEED_ITEMS.forEach(it => {
+      items[it.id] = {
+        delta: it.initialDelta, fsrs: null, emaMastery: 0,
+        attempts: 0, correctStreak: 0, rts: [], medianRtMs: 4000
+      };
+    });
+    const today = new Date().toISOString().slice(0, 10);
+    return {
+      profile: {
+        theta: 0.0, mmr: 1200, rd: 120, tier: getTier(1200),
+        comboStreak: 0, dailySeconds: 0, streakDays: 1, streakShields: 2,
+        vacationMode: false, zenMode: false, showHanzi: false, audioMode: 'synth',
+        lastActiveDate: today, lastActiveMs: Date.now()
+      },
+      items
+    };
+  }
+
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return defaultState();
+      const parsed = JSON.parse(raw);
+      // Ensure any new seed items exist
+      SEED_ITEMS.forEach(it => {
+        if (!parsed.items[it.id]) {
+          parsed.items[it.id] = { delta: it.initialDelta, fsrs: null, emaMastery: 0, attempts: 0, correctStreak: 0, rts: [], medianRtMs: 4000 };
+        }
+      });
+      // Apply Glicko-2 RD inactivity decay & forgiving streak shields
+      const nowMs = Date.now();
+      const daysInactive = Math.max(0, (nowMs - (parsed.profile.lastActiveMs || nowMs)) / 86400000);
+      if (daysInactive >= 0.5) {
+        parsed.profile.rd = Math.min(350, Math.sqrt(parsed.profile.rd * parsed.profile.rd + 324 * daysInactive));
+      }
+      const today = new Date().toISOString().slice(0, 10);
+      if (parsed.profile.lastActiveDate !== today) {
+        const diffDays = Math.round((new Date(today) - new Date(parsed.profile.lastActiveDate)) / 86400000);
+        parsed.profile.dailySeconds = 0;
+        if (diffDays > 1 && !parsed.profile.vacationMode) {
+          const missed = diffDays - 1;
+          if (parsed.profile.streakShields >= missed) {
+            parsed.profile.streakShields -= missed;
+          } else {
+            parsed.profile.streakDays = 1;
+          }
+        }
+      }
+      return parsed;
+    } catch {
+      return defaultState();
+    }
+  }
+
+  let state = loadState();
+  function saveState() {
+    state.profile.lastActiveMs = Date.now();
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}
+  }
+
+  function updateStreakOnActivity() {
+    const today = new Date().toISOString().slice(0, 10);
+    if (state.profile.lastActiveDate !== today) {
+      state.profile.streakDays += 1;
+      if (state.profile.streakDays % 7 === 0 && state.profile.streakShields < 5) {
+        state.profile.streakShields += 1;
+      }
+      state.profile.lastActiveDate = today;
+    }
+  }
+
+  function isMastered(st) {
+    return st.emaMastery >= 0.90 && st.attempts >= 8 && st.correctStreak >= 3 && st.medianRtMs <= 3000;
+  }
+
+  // =========================================================================
+  // 5. BROWSER AUDIO DSP: YIN PITCH DETECTOR + BANDED SAKOE-CHIBA DTW
+  // =========================================================================
+  let audioCtx = null;
+  let micStream = null;
+  let analyser = null;
+  let micSource = null;
+  let isRecording = false;
+  let liveFrames = [];
+  let recordStartMs = 0;
+  let speechOnsetMs = 0;
+  let lastVoicedMs = 0;
+  let rafId = null;
+
+  function ensureAudioContext() {
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      audioCtx = new AC();
+    }
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    return audioCtx;
+  }
+
+  function getFloatTimeDomainSafe(analyserNode, floatBuf) {
+    if (typeof analyserNode.getFloatTimeDomainData === 'function') {
+      analyserNode.getFloatTimeDomainData(floatBuf);
+    } else {
+      // Safari fallback polyfill
+      const byteBuf = new Uint8Array(floatBuf.length);
+      analyserNode.getByteTimeDomainData(byteBuf);
+      for (let i = 0; i < floatBuf.length; i++) floatBuf[i] = 0.0078125 * (byteBuf[i] - 128);
+    }
+  }
+
+  function yinDetect(buf, sampleRate) {
+    const N = buf.length;
+    let sumSq = 0;
+    for (let i = 0; i < N; i++) sumSq += buf[i] * buf[i];
+    const rms = Math.sqrt(sumSq / N);
+    if (rms < 0.008) return { f0: null, clarity: 0, rms };
+
+    const minP = Math.max(2, Math.floor(sampleRate / 400));
+    const maxP = Math.min(Math.floor(N / 2), Math.floor(sampleRate / 70));
+    const diff = new Float32Array(maxP + 1);
+
+    for (let tau = 1; tau <= maxP; tau++) {
+      let s = 0;
+      const limit = N - tau;
+      for (let i = 0; i < limit; i++) {
+        const d = buf[i] - buf[i + tau];
+        s += d * d;
+      }
+      diff[tau] = s;
+    }
+
+    const cmnd = new Float32Array(maxP + 1);
+    cmnd[0] = 1;
+    let runningSum = 0;
+    for (let tau = 1; tau <= maxP; tau++) {
+      runningSum += diff[tau];
+      cmnd[tau] = runningSum > 0 ? (diff[tau] * tau) / runningSum : 1;
+    }
+
+    let bestTau = -1;
+    const threshold = 0.20;
+    for (let tau = minP; tau < maxP; tau++) {
+      if (cmnd[tau] < threshold) {
+        while (tau + 1 < maxP && cmnd[tau + 1] < cmnd[tau]) tau++;
+        bestTau = tau;
+        break;
+      }
+    }
+    if (bestTau === -1) return { f0: null, clarity: 0, rms };
+
+    // Parabolic interpolation
+    let betterTau = bestTau;
+    if (bestTau > 1 && bestTau < maxP) {
+      const s0 = cmnd[bestTau - 1], s1 = cmnd[bestTau], s2 = cmnd[bestTau + 1];
+      const denom = 2 * (2 * s1 - s2 - s0);
+      if (Math.abs(denom) > 1e-6) betterTau = bestTau + (s2 - s0) / denom;
+    }
+    const clarity = 1 - cmnd[bestTau];
+    if (clarity < 0.50) return { f0: null, clarity, rms };
+    const f0 = sampleRate / betterTau;
+    if (f0 < 70 || f0 > 400) return { f0: null, clarity: 0, rms };
+    return { f0, clarity, rms };
+  }
+
+  function scorePitchFrames(frames, item) {
+    const voiced = frames.filter(f => f.f0 !== null && f.clarity >= 0.50);
+    if (voiced.length < 6) {
+      return { noVoice: true, feedbackTip: 'No clear voice detected—hold phone closer and speak steadily (no MMR penalty).' };
+    }
+    const medHz = median(voiced.map(v => v.f0));
+    let rawSt = voiced.map(v => 12 * Math.log2(v.f0 / medHz));
+
+    // Smooth Tone 3 vocal-fry octave drops (+/- 12 semitone clamp)
+    rawSt = rawSt.map((v, idx) => {
+      const win = rawSt.slice(Math.max(0, idx - 2), Math.min(rawSt.length, idx + 3));
+      const locMed = median(win);
+      return Math.abs(v - locMed) > 12 ? locMed : v;
+    });
+
+    // 5th-95th percentile clamping
+    const sorted = rawSt.slice().sort((a, b) => a - b);
+    const p5 = percentile(sorted, 0.05), p95 = percentile(sorted, 0.95);
+    const clamped = rawSt.map(v => Math.min(p95, Math.max(p5, v)));
+    const userSpan = p95 - p5;
+
+    const targetLen = item.referenceContour.length;
+    let userContour = resampleLinear(clamped, targetLen);
+    // Flat pitch rule for pure Tone 1 pairs (< 1.5 semitones)
+    if (item.toneSeq.every(t => t === 1) && userSpan < 1.5) {
+      userContour = new Array(targetLen).fill(0);
+    }
+
+    // Banded Sakoe-Chiba DTW (+/- 15% window, warp penalty = 3.0)
+    const ref = item.referenceContour;
+    const n = ref.length, m = userContour.length;
+    const band = Math.max(3, Math.ceil(0.15 * n));
+    const INF = 1e9;
+    const dp = Array.from({ length: n + 1 }, () => new Float64Array(m + 1).fill(INF));
+    dp[0][0] = 0;
+
+    for (let i = 1; i <= n; i++) {
+      const jMin = Math.max(1, i - band);
+      const jMax = Math.min(m, i + band);
+      for (let j = jMin; j <= jMax; j++) {
+        const warp = 3.0 * Math.abs((i - 0.5) / n - (j - 0.5) / m);
+        const cost = Math.abs(ref[i - 1] - userContour[j - 1]) + warp;
+        dp[i][j] = cost + Math.min(dp[i - 1][j], dp[i][j - 1], dp[i - 1][j - 1]);
+      }
+    }
+    const meanDist = dp[n][m] / ((n + m) / 2);
+    const melodyScore = Math.round(Math.max(0, Math.min(100, 100 * (1 - meanDist / 4.6))));
+
+    const refSorted = ref.slice().sort((a, b) => a - b);
+    const refSpan = Math.max(1.2, percentile(refSorted, 0.95) - percentile(refSorted, 0.05));
+    const rangeRatio = userSpan / refSpan;
+    let rangeScore = 100;
+    if (item.toneSeq.every(t => t === 1)) {
+      rangeScore = userSpan <= 2.0 ? 100 : Math.max(30, Math.round(100 - (userSpan - 2.0) * 18));
+    } else if (rangeRatio < 0.65) {
+      rangeScore = Math.max(20, Math.round((rangeRatio / 0.65) * 90));
+    } else if (rangeRatio > 1.8) {
+      rangeScore = Math.max(40, Math.round(100 - (rangeRatio - 1.8) * 35));
+    }
+
+    const userDurMs = Math.max(250, voiced[voiced.length - 1].t - voiced[0].t);
+    const durErr = Math.abs(Math.log2(userDurMs / item.targetDurationMs));
+    const durationScore = durErr <= 0.45 ? 100 : Math.round(Math.max(20, 100 * Math.pow(0.9, (durErr - 0.45) * 10)));
+
+    const toneScore = Math.round(0.6 * melodyScore + 0.2 * rangeScore + 0.2 * durationScore);
+    const decision = toneScore >= 80 ? 'no_correction' : toneScore >= 65 ? 'uncertain' : 'review';
+
+    // Diagnostic phonetic tip
+    let feedbackTip = 'Clean contour match! Lock in that rhythm.';
+    if (toneScore < 80) {
+      if (userSpan < 1.8 && !item.toneSeq.every(t => t === 1)) {
+        feedbackTip = 'Pitch stayed too flat—exaggerate your highs and lows by 30%.';
+      } else if (item.toneSeq.includes(30) && userContour[Math.floor(n * 0.4)] > 0.8) {
+        feedbackTip = 'Half-third trap: keep the 3rd tone flat and low (21)—do not dip upward.';
+      } else if (item.toneSeq.includes(4) && userContour[n - 1] > 0.5) {
+        feedbackTip = 'Tone 4 did not drop far enough—slice sharply downward from the top.';
+      } else if (item.toneSeq.includes(2) && userContour[Math.floor(n * 0.7)] < -0.5) {
+        feedbackTip = 'Tone 2 rise started too late—climb immediately like asking "Huh?"';
+      } else {
+        feedbackTip = item.pragmaticNote;
+      }
+    }
+
+    return { noVoice: false, toneScore, melodyScore, rangeScore, durationScore, decision, userContour, feedbackTip, medHz: Math.round(medHz), userDurMs: Math.round(userDurMs) };
+  }
+
+  // =========================================================================
+  // 6. OFFLINE AUDIO PLAYBACK (TONE SYNTH + OPTIONAL MANDARIN TTS)
+  // =========================================================================
+  function playToneSynth(item, talker, speedMult = 1.0) {
+    const ctx = ensureAudioContext();
+    const now = ctx.currentTime + 0.03;
+    const durSec = Math.max(0.45, (item.targetDurationMs / 1000) / (talker.rate * speedMult));
+    const contour = item.referenceContour;
+
+    const osc = ctx.createOscillator();
+    const filter = ctx.createBiquadFilter();
+    const gain = ctx.createGain();
+    osc.type = 'sawtooth';
+    filter.type = 'lowpass';
+    filter.frequency.value = talker.gender === 'F' ? 1450 : 950;
+    filter.Q.value = 1.8;
+
+    const step = durSec / (contour.length - 1);
+    const sylCount = item.toneSeq.length;
+    const sylDur = durSec / sylCount;
+
+    contour.forEach((st, idx) => {
+      const freq = talker.baseHz * Math.pow(2, st / 12);
+      if (idx === 0) osc.frequency.setValueAtTime(freq, now);
+      else osc.frequency.linearRampToValueAtTime(freq, now + idx * step);
+    });
+
+    // Subtle syllable amplitude envelope so multi-syllable rhythm is audible
+    gain.gain.setValueAtTime(0.001, now);
+    for (let s = 0; s < sylCount; s++) {
+      const t0 = now + s * sylDur;
+      const tEnd = t0 + sylDur;
+      const peak = item.toneSeq[s] === 0 ? 0.14 : 0.24;
+      gain.gain.linearRampToValueAtTime(peak, t0 + Math.min(0.04, sylDur * 0.18));
+      gain.gain.setValueAtTime(peak, tEnd - Math.min(0.04, sylDur * 0.22));
+      gain.gain.linearRampToValueAtTime(0.02, tEnd);
+    }
+    gain.gain.linearRampToValueAtTime(0.0001, now + durSec + 0.03);
+
+    osc.connect(filter); filter.connect(gain); gain.connect(ctx.destination);
+    osc.start(now); osc.stop(now + durSec + 0.05);
+  }
+
+  function playItemAudio(item, talker, speedMult = 1.0) {
+    if (state.profile.audioMode === 'tts' && 'speechSynthesis' in window) {
+      try {
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(item.hanzi);
+        u.lang = 'zh-CN';
+        u.rate = talker.rate * speedMult;
+        u.pitch = talker.gender === 'F' ? 1.15 : 0.85;
+        const voices = window.speechSynthesis.getVoices().filter(v => /zh|cmn|chinese/i.test(v.lang));
+        if (voices.length) u.voice = voices[TALKERS.indexOf(talker) % voices.length];
+        window.speechSynthesis.speak(u);
+        return;
+      } catch {}
+    }
+    playToneSynth(item, talker, speedMult);
+  }
+
+  // =========================================================================
+  // 7. CANVAS PITCH VISUALIZER (60 FPS, HIGH-DPI MOBILE READY)
+  // =========================================================================
+  function drawPitchCanvas(refContour, userContour = null, liveSt = null) {
+    const canvas = document.getElementById('pitchCanvas');
+    const rect = canvas.getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    if (canvas.width !== Math.round(rect.width * dpr) || canvas.height !== Math.round(rect.height * dpr)) {
+      canvas.width = Math.round(rect.width * dpr);
+      canvas.height = Math.round(rect.height * dpr);
+    }
+    const ctx = canvas.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const Wc = rect.width, Hc = rect.height;
+    ctx.clearRect(0, 0, Wc, Hc);
+
+    // Subtle semitone gridlines (-6 to +6 st)
+    const padX = 16, padY = 24;
+    const toX = (i, len) => padX + (i / Math.max(1, len - 1)) * (Wc - padX * 2);
+    const toY = (st) => {
+      const clamped = Math.max(-7.5, Math.min(7.5, st));
+      return padY + ((7.5 - clamped) / 15) * (Hc - padY * 2);
+    };
+
+    ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 1;
+    [-4, 0, 4].forEach(lvl => {
+      const y = toY(lvl);
+      ctx.beginPath(); ctx.moveTo(padX, y); ctx.lineTo(Wc - padX, y); ctx.stroke();
+    });
+
+    // Target tolerance ribbon (+/- 1.6 semitones)
+    if (refContour && refContour.length) {
+      ctx.fillStyle = 'rgba(56, 189, 248, 0.12)';
+      ctx.beginPath();
+      refContour.forEach((v, i) => {
+        const x = toX(i, refContour.length), y = toY(v + 1.6);
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      });
+      for (let i = refContour.length - 1; i >= 0; i--) {
+        ctx.lineTo(toX(i, refContour.length), toY(refContour[i] - 1.6));
+      }
+      ctx.closePath(); ctx.fill();
+
+      // Target dashed contour
+      ctx.save();
+      ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2.5; ctx.setLineDash([6, 4]);
+      ctx.beginPath();
+      refContour.forEach((v, i) => {
+        const x = toX(i, refContour.length), y = toY(v);
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Live or scored user curve
+    const trace = userContour || liveSt;
+    if (trace && trace.length > 1) {
+      ctx.strokeStyle = userContour ? '#34d399' : '#fbbf24';
+      ctx.lineWidth = 3.2; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      ctx.beginPath();
+      trace.forEach((v, i) => {
+        const x = toX(i, trace.length), y = toY(v);
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+    }
+  }
+
+  // =========================================================================
+  // 8. GAME LOOP, MATCHMAKER & 4 PLAYABLE MODES
+  // =========================================================================
+  let currentMode = null;
+  let currentItem = null;
+  let currentTalker = TALKERS[0];
+  let drillStartMs = 0;
+  let deadlineMs = 4000;
+  let timerInterval = null;
+  let blitzQueue = [];
+  let shadowRep = 1;
+  let shadowSpeed = 1.0;
+
+  // Offline Boss Sparring Script (Beijing Tea Shop)
+  const BOSS_STEPS = [
+    {
+      npc: 'Nǐ hǎo! Nǐ yào hē diǎnr shénme?',
+      gloss: '"Hi! What would you like to drink?"',
+      goal: 'Order a cup of hot tea (yì bēi rè chá)',
+      itemId: 'ch_2'
+    },
+    {
+      npc: 'Hǎo de! Zhège èrshí kuài. Hái yào biéde ma?',
+      gloss: '"Sure! That is 20 yuan. Want anything else?"',
+      goal: 'Ask the price / confirm cleanly (zhège duōshao qián)',
+      itemId: 'ch_4'
+    },
+    {
+      npc: 'Shíwǔ kuài! Nǐ juéde zhè bēi chá zěnmeyàng?',
+      gloss: '"15 yuan! What do you think of this tea?"',
+      goal: 'Use a native flow phrase (duì duì duì, hǎo wa!)',
+      itemId: 'ch_6'
+    }
+  ];
+  let bossStepIdx = 0;
+  let bossSecondsLeft = 90;
+  let bossTimer = null;
+
+  function pickNextItem(mode) {
+    if (blitzQueue.length) return ITEM_MAP[blitzQueue.shift()];
+    let pool = SEED_ITEMS;
+    if (mode === 'ear_sniper') pool = SEED_ITEMS.filter(i => i.category !== 'spoken_chunk');
+    else if (mode === 'pitch_blade') pool = SEED_ITEMS.filter(i => i.category === 'tone_pair' || i.category === 'sandhi_drill');
+    else if (mode === 'shadow_surge') pool = SEED_ITEMS.filter(i => i.category === 'spoken_chunk');
+
+    const now = Date.now();
+    // Score each candidate: prioritize due items (R <= 0.85) near learner's theta (+/- 0.6 logits)
+    const scored = pool.map(item => {
+      const st = state.items[item.id];
+      const elapsed = st.fsrs ? (now - st.fsrs.lastReviewMs) / 86400000 : 999;
+      const R = st.fsrs ? fsrsRetrievability(elapsed, st.fsrs.S) : 0.0;
+      const dueBonus = R <= 0.85 ? 2.0 : 0.0;
+      const thetaDist = Math.abs(st.delta - state.profile.theta);
+      const fitScore = dueBonus - thetaDist * 0.8 + Math.random() * 0.5;
+      return { item, fitScore };
+    });
+    scored.sort((a, b) => b.fitScore - a.fitScore);
+    // Avoid immediate back-to-back repeat unless pool size is 1
+    if (currentItem && scored.length > 1 && scored[0].item.id === currentItem.id) return scored[1].item;
+    return scored[0].item;
+  }
+
+  function renderColoredPinyin(item, hidePinyin = false) {
+    if (hidePinyin) return '<span style="color:var(--muted);font-size:16px">Listen &amp; Shadow (Pinyin hidden)</span>';
+    const parts = item.pinyinSpoken.split(/\s+/);
+    if (parts.length === item.toneSeq.length) {
+      return parts.map((p, i) => `<span class="tone-${item.toneSeq[i]}">${p}</span>`).join(' ');
+    }
+    return `<span class="tone-${item.toneSeq[0] || 1}">${item.pinyinSpoken}</span>`;
+  }
+
+  window.startMode = function(mode, customQueue = []) {
+    ensureAudioContext();
+    currentMode = mode;
+    blitzQueue = customQueue.slice();
+    shadowRep = 1;
+    shadowSpeed = 1.0;
+
+    document.getElementById('homeView').classList.add('hidden');
+    document.getElementById('drillView').classList.remove('hidden');
+
+    const labels = {
+      ear_sniper: 'Ear Sniper • HVPT',
+      pitch_blade: 'Pitch Blade • Tone DTW',
+      shadow_surge: 'Shadow Surge • 5-Rep Cap',
+      boss_sparring: 'Boss Sparring • 90s Mission'
+    };
+    document.getElementById('modeBadge').textContent = labels[mode];
+    document.getElementById('bossPanel').classList.toggle('hidden', mode !== 'boss_sparring');
+
+    if (mode === 'boss_sparring') {
+      bossStepIdx = 0;
+      bossSecondsLeft = 90;
+      renderBossPanel();
+      clearInterval(bossTimer);
+      bossTimer = setInterval(() => {
+        bossSecondsLeft -= 1;
+        document.getElementById('bossClock').textContent = bossSecondsLeft + 's';
+        if (bossSecondsLeft <= 0) {
+          clearInterval(bossTimer);
+          alert('Time up! Great sparring run—check your updated MMR in the Arena.');
+          exitDrill();
+        }
+      }, 1000);
+    }
+    loadRep();
+  };
+
+  function renderBossPanel() {
+    const step = BOSS_STEPS[Math.min(bossStepIdx, BOSS_STEPS.length - 1)];
+    document.getElementById('npcLine').textContent = step.npc;
+    document.getElementById('npcGloss').textContent = step.gloss;
+    document.getElementById('bossClock').textContent = bossSecondsLeft + 's';
+    document.getElementById('missionList').innerHTML = BOSS_STEPS.map((s, idx) => {
+      const done = idx < bossStepIdx;
+      return `<div class="mission-item ${done ? 'done' : ''}">${done ? '✅' : (idx === bossStepIdx ? '🎯' : '⬜')} ${s.goal}</div>`;
+    }).join('');
+  }
+
+  function loadRep() {
+    stopMic(true);
+    clearInterval(timerInterval);
+    document.getElementById('feedbackHud').classList.add('hidden');
+    document.getElementById('micFallbackRow').classList.add('hidden');
+
+    if (currentMode === 'boss_sparring') {
+      currentItem = ITEM_MAP[BOSS_STEPS[bossStepIdx].itemId];
+      renderBossPanel();
+    } else {
+      currentItem = pickNextItem(currentMode);
+    }
+    currentTalker = TALKERS[Math.floor(Math.random() * TALKERS.length)];
+    document.getElementById('talkerLbl').textContent = currentTalker.id;
+
+    const isEar = currentMode === 'ear_sniper';
+    const isShadow = currentMode === 'shadow_surge';
+    deadlineMs = isShadow || currentMode === 'boss_sparring' ? 6000 : 4000;
+
+    document.getElementById('catChip').textContent = `${currentItem.category.replace('_', ' ')} • ${currentItem.toneSeq.map(t => t === 30 ? '½3' : t).join('+')}`;
+    const hidePy = isEar || (isShadow && shadowRep >= 2);
+    document.getElementById('pinyinEl').innerHTML = isEar
+      ? '<span style="color:var(--t1);font-size:18px">🔊 Listen &amp; Tap the Match</span>'
+      : renderColoredPinyin(currentItem, hidePy);
+
+    const hanziEl = document.getElementById('hanziEl');
+    hanziEl.textContent = currentItem.hanzi;
+    hanziEl.classList.toggle('hidden', !state.profile.showHanzi || isEar);
+
+    document.getElementById('glossEl').textContent = isEar ? 'Identify the spoken tone contour / contrast' : currentItem.englishGloss;
+    document.getElementById('noteEl').textContent = isEar ? 'Multi-talker HVPT calibration active' : currentItem.pragmaticNote;
+
+    document.getElementById('shadowMeta').classList.toggle('hidden', !isShadow);
+    if (isShadow) {
+      document.getElementById('repCapBadge').textContent = `Rep ${shadowRep} / 5`;
+      document.getElementById('btnSpeedRamp').textContent = `Speed: ${shadowSpeed}x`;
+    }
+
+    document.getElementById('canvasBox').classList.toggle('hidden', isEar);
+    document.getElementById('choiceGrid').classList.toggle('hidden', !isEar);
+    document.getElementById('btnMic').classList.toggle('hidden', isEar);
+    document.getElementById('liveHzLabel').textContent = 'Ready';
+    document.getElementById('comboBadge').textContent = `${Math.min(2.5, Number((1 + 0.1 * state.profile.comboStreak).toFixed(2)))}x`;
+    document.getElementById('comboBadge').classList.toggle('hidden', state.profile.zenMode);
+    document.getElementById('timerTrack').classList.toggle('hidden', state.profile.zenMode);
+
+    if (isEar) {
+      setupEarChoices(currentItem);
+    } else {
+      drawPitchCanvas(currentItem.referenceContour);
+      if (!window.isSecureContext || !navigator.mediaDevices) {
+        document.getElementById('micFallbackRow').classList.remove('hidden');
+      }
+    }
+
+    drillStartMs = performance.now();
+    startCountdown();
+    setTimeout(() => playItemAudio(currentItem, currentTalker, isShadow ? shadowSpeed : 1.0), 180);
+  }
+
+  function startCountdown() {
+    clearInterval(timerInterval);
+    const fill = document.getElementById('timerFill');
+    fill.style.width = '100%';
+    fill.style.background = 'var(--t1)';
+    timerInterval = setInterval(() => {
+      const elapsed = performance.now() - drillStartMs;
+      const pct = Math.max(0, 100 * (1 - elapsed / deadlineMs));
+      fill.style.width = pct + '%';
+      if (pct < 30) fill.style.background = 'var(--t4)';
+      else if (pct < 60) fill.style.background = 'var(--t3)';
+    }, 50);
+  }
+
+  function setupEarChoices(target) {
+    const sameCat = SEED_ITEMS.filter(i => i.id !== target.id && i.category === target.category);
+    const distractors = sameCat.sort(() => Math.random() - 0.5).slice(0, 3);
+    const opts = [target, ...distractors].sort(() => Math.random() - 0.5);
+    const grid = document.getElementById('choiceGrid');
+    grid.innerHTML = '';
+    opts.forEach(opt => {
+      const btn = document.createElement('button');
+      btn.className = 'choice-btn';
+      btn.innerHTML = `<div>${renderColoredPinyin(opt)}</div><small>${opt.toneSeq.map(t => t === 30 ? '½3' : t).join('+')} • ${opt.englishGloss}</small>`;
+      btn.onclick = () => handleEarPick(opt, btn);
+      grid.appendChild(btn);
+    });
+  }
+
+  function handleEarPick(picked, btnEl) {
+    if (!document.getElementById('feedbackHud').classList.contains('hidden')) return;
+    clearInterval(timerInterval);
+    const rtMs = Math.max(180, performance.now() - drillStartMs);
+    const correct = picked.id === currentItem.id;
+    btnEl.classList.add(correct ? 'correct' : 'wrong');
+
+    document.getElementById('pinyinEl').innerHTML = renderColoredPinyin(currentItem);
+    document.getElementById('glossEl').textContent = `${currentItem.englishGloss} (${currentItem.hanzi})`;
+
+    const toneScore = correct ? 100 : 30;
+    const upd = updateAdaptiveState(currentItem.id, correct, toneScore, rtMs, deadlineMs);
+    showFeedbackHud({
+      toneScore, melodyScore: toneScore, rangeScore: toneScore, durationScore: Math.round(Math.max(20, 100 * (1 - rtMs / deadlineMs))),
+      decision: correct ? 'no_correction' : 'review',
+      feedbackTip: correct ? `Locked in at ${Math.round(rtMs)} ms across talker ${currentTalker.id}.` : `Expected ${currentItem.pinyinSpoken} (${currentItem.toneSeq.map(t => t === 30 ? '½3' : t).join('+')}). ${currentItem.pragmaticNote}`
+    }, upd, rtMs);
+  }
+
+  window.playCurrentAudio = function() {
+    if (!currentItem) return;
+    if (currentMode === 'ear_sniper') {
+      currentTalker = TALKERS[Math.floor(Math.random() * TALKERS.length)];
+      document.getElementById('talkerLbl').textContent = currentTalker.id;
+    }
+    playItemAudio(currentItem, currentTalker, currentMode === 'shadow_surge' ? shadowSpeed : 1.0);
+  };
+
+  window.toggleShadowSpeed = function() {
+    shadowSpeed = shadowSpeed === 1.0 ? 1.25 : 1.0;
+    document.getElementById('btnSpeedRamp').textContent = `Speed: ${shadowSpeed}x`;
+    playCurrentAudio();
+  };
+
+  // =========================================================================
+  // 9. MICROPHONE RECORDING & LIVE 60FPS YIN LOOP
+  // =========================================================================
+  window.toggleMicRecording = async function() {
+    if (isRecording) {
+      finishMicRecording();
+      return;
+    }
+    const ctx = ensureAudioContext();
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      showMicError('Microphone unavailable in this context (requires HTTPS on phone). Zero MMR penalty applied—try Ear Sniper or host over HTTPS.');
+      document.getElementById('micFallbackRow').classList.remove('hidden');
+      return;
+    }
+    try {
+      try {
+        micStream = await navigator.mediaDevices.getUserMedia({
+          audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }
+        });
+      } catch {
+        micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      }
+      const track = micStream.getAudioTracks()[0];
+      if (track) track.onended = () => { if (isRecording) stopMic(true); };
+
+      micSource = ctx.createMediaStreamSource(micStream);
+      analyser = ctx.createAnalyser();
+      analyser.fftSize = 2048;
+      micSource.connect(analyser);
+
+      isRecording = true;
+      liveFrames = [];
+      recordStartMs = performance.now();
+      speechOnsetMs = 0;
+      lastVoicedMs = 0;
+
+      const btn = document.getElementById('btnMic');
+      btn.classList.add('recording');
+      btn.textContent = '⏹ Listening… Tap to Stop';
+
+      const floatBuf = new Float32Array(analyser.fftSize);
+      const maxDur = currentMode === 'shadow_surge' || currentMode === 'boss_sparring' ? 5000 : 2600;
+
+      const loop = () => {
+        if (!isRecording) return;
+        getFloatTimeDomainSafe(analyser, floatBuf);
+        const res = yinDetect(floatBuf, ctx.sampleRate);
+        const now = performance.now();
+        liveFrames.push({ t: now - recordStartMs, f0: res.f0, clarity: res.clarity, rms: res.rms });
+
+        if (res.f0) {
+          if (!speechOnsetMs) speechOnsetMs = now;
+          lastVoicedMs = now;
+          document.getElementById('liveHzLabel').textContent = `${Math.round(res.f0)} Hz`;
+        }
+
+        // Render live normalized semitone trace
+        const voiced = liveFrames.filter(f => f.f0);
+        if (voiced.length >= 2) {
+          const med = median(voiced.map(v => v.f0));
+          const st = voiced.map(v => 12 * Math.log2(v.f0 / med));
+          drawPitchCanvas(currentItem.referenceContour, null, st);
+        }
+
+        // Auto-silence watcher (480 ms after speech onset) or hard cap
+        if (speechOnsetMs && (now - speechOnsetMs > 280) && (now - lastVoicedMs > 480)) {
+          finishMicRecording();
+          return;
+        }
+        if (now - recordStartMs >= maxDur) {
+          finishMicRecording();
+          return;
+        }
+        rafId = requestAnimationFrame(loop);
+      };
+      rafId = requestAnimationFrame(loop);
+    } catch (err) {
+      showMicError(`Mic permission blocked (${err.name || 'Error'}). Zero MMR penalty—check Safari/Chrome site settings or run Ear Sniper.`);
+      document.getElementById('micFallbackRow').classList.remove('hidden');
+    }
+  };
+
+  function stopMic(silent = false) {
+    isRecording = false;
+    if (rafId) cancelAnimationFrame(rafId);
+    if (micStream) { micStream.getTracks().forEach(t => t.stop()); micStream = null; }
+    if (micSource) { try { micSource.disconnect(); } catch {} micSource = null; }
+    const btn = document.getElementById('btnMic');
+    if (btn) {
+      btn.classList.remove('recording');
+      btn.textContent = '🎙️ Tap to Speak';
+    }
+    if (!silent) document.getElementById('liveHzLabel').textContent = 'Scored';
+  }
+
+  function finishMicRecording() {
+    clearInterval(timerInterval);
+    const rtMs = Math.max(300, performance.now() - drillStartMs);
+    stopMic(false);
+
+    const scored = scorePitchFrames(liveFrames, currentItem);
+    if (scored.noVoice) {
+      showMicError(scored.feedbackTip);
+      return;
+    }
+
+    drawPitchCanvas(currentItem.referenceContour, scored.userContour);
+    const correct = scored.toneScore >= 65;
+    const upd = updateAdaptiveState(currentItem.id, correct, scored.toneScore, rtMs, deadlineMs);
+    showFeedbackHud(scored, upd, rtMs);
+
+    if (currentMode === 'boss_sparring' && scored.toneScore >= 65) {
+      bossStepIdx += 1;
+      if (bossStepIdx >= BOSS_STEPS.length) {
+        clearInterval(bossTimer);
+        document.getElementById('tipEl').textContent = '🏆 Mission Cleared! All 3 Beijing Tea Shop objectives completed.';
+        document.getElementById('btnNext').textContent = 'Return to Arena';
+      } else {
+        renderBossPanel();
+      }
+    }
+  }
+
+  window.simulateBossPass = function() {
+    clearInterval(timerInterval);
+    const rtMs = Math.max(400, performance.now() - drillStartMs);
+    const scored = { toneScore: 84, melodyScore: 85, rangeScore: 82, durationScore: 85, decision: 'no_correction', feedbackTip: 'Practice-mode pass logged (host over HTTPS to enable live YIN pitch scoring).' };
+    const upd = updateAdaptiveState(currentItem.id, true, 84, rtMs, deadlineMs);
+    showFeedbackHud(scored, upd, rtMs);
+    if (currentMode === 'boss_sparring') {
+      bossStepIdx += 1;
+      if (bossStepIdx >= BOSS_STEPS.length) {
+        clearInterval(bossTimer);
+        document.getElementById('btnNext').textContent = 'Return to Arena';
+      } else {
+        renderBossPanel();
+      }
+    }
+  };
+
+  function showMicError(msg) {
+    stopMic(true);
+    const hud = document.getElementById('feedbackHud');
+    hud.classList.remove('hidden');
+    document.getElementById('decBadge').className = 'decision-badge dec-mid';
+    document.getElementById('decBadge').textContent = 'NO PENALTY';
+    document.getElementById('scoreNum').textContent = '—';
+    document.getElementById('mmrDeltaEl').textContent = '±0 MMR';
+    document.getElementById('mmrDeltaEl').className = 'mmr-delta';
+    document.getElementById('subBars').classList.add('hidden');
+    document.getElementById('tipEl').textContent = msg;
+    document.getElementById('telemetryPre').textContent = 'REQ-08 guard active: MMR, RD, and streak preserved.';
+  }
+
+  function showFeedbackHud(scored, upd, rtMs) {
+    const hud = document.getElementById('feedbackHud');
+    hud.classList.remove('hidden');
+    document.getElementById('subBars').classList.remove('hidden');
+
+    const decEl = document.getElementById('decBadge');
+    if (scored.decision === 'no_correction') { decEl.className = 'decision-badge dec-pass'; decEl.textContent = 'NO CORRECTION'; }
+    else if (scored.decision === 'uncertain') { decEl.className = 'decision-badge dec-mid'; decEl.textContent = 'UNCERTAIN'; }
+    else { decEl.className = 'decision-badge dec-fix'; decEl.textContent = 'REVIEW'; }
+
+    document.getElementById('scoreNum').textContent = `${scored.toneScore}/100`;
+    const deltaEl = document.getElementById('mmrDeltaEl');
+    deltaEl.classList.toggle('hidden', state.profile.zenMode);
+    deltaEl.textContent = `${upd.mmrDelta >= 0 ? '+' : ''}${upd.mmrDelta} MMR`;
+    deltaEl.className = `mmr-delta ${upd.mmrDelta >= 0 ? 'mmr-pos' : 'mmr-neg'}`;
+
+    document.getElementById('mVal').textContent = scored.melodyScore;
+    document.getElementById('mFill').style.width = scored.melodyScore + '%';
+    document.getElementById('rVal').textContent = scored.rangeScore;
+    document.getElementById('rFill').style.width = scored.rangeScore + '%';
+    document.getElementById('dVal').textContent = scored.durationScore;
+    document.getElementById('dFill').style.width = scored.durationScore + '%';
+    document.getElementById('tipEl').textContent = scored.feedbackTip;
+    document.getElementById('comboBadge').textContent = `${upd.multiplier}x`;
+    document.getElementById('btnNext').textContent = (currentMode === 'boss_sparring' && bossStepIdx >= BOSS_STEPS.length) ? 'Return to Arena' : 'Next Rep →';
+
+    const st = state.items[currentItem.id];
+    document.getElementById('telemetryPre').textContent = JSON.stringify({
+      mmr: state.profile.mmr,
+      theta: Number(state.profile.theta.toFixed(3)),
+      itemDelta: Number(st.delta.toFixed(3)),
+      rd: Number(state.profile.rd.toFixed(1)),
+      rtMs: Math.round(rtMs),
+      S_obs: Number(upd.sObs.toFixed(3)),
+      E_S: Number(upd.eS.toFixed(3)),
+      autoFsrsGrade: upd.grade,
+      nextReviewDays: upd.nextIntervalDays,
+      emaMastery: st.emaMastery
+    }, null, 2);
+  }
+
+  window.retryCurrent = function() {
+    if (currentMode === 'shadow_surge') {
+      if (shadowRep >= 5) {
+        alert('5-rep cap reached for this chunk (prevents diminishing returns). Moving to next chunk!');
+        shadowRep = 1;
+        loadRep();
+        return;
+      }
+      shadowRep += 1;
+      document.getElementById('repCapBadge').textContent = `Rep ${shadowRep} / 5`;
+      document.getElementById('pinyinEl').innerHTML = renderColoredPinyin(currentItem, shadowRep >= 2);
+    }
+    document.getElementById('feedbackHud').classList.add('hidden');
+    drawPitchCanvas(currentItem.referenceContour);
+    drillStartMs = performance.now();
+    startCountdown();
+  };
+
+  window.nextRep = function() {
+    if (currentMode === 'boss_sparring' && bossStepIdx >= BOSS_STEPS.length) {
+      exitDrill();
+      return;
+    }
+    shadowRep = 1;
+    loadRep();
+  };
+
+  window.exitDrill = function() {
+    stopMic(true);
+    clearInterval(timerInterval);
+    clearInterval(bossTimer);
+    document.getElementById('drillView').classList.add('hidden');
+    document.getElementById('homeView').classList.remove('hidden');
+    renderHome();
+  };
+
+  // =========================================================================
+  // 10. HOME DASHBOARD, 20-TONE-PAIR HEATMAP & SETTINGS
+  // =========================================================================
+  function renderHome() {
+    const p = state.profile;
+    document.getElementById('mmrDisplay').innerHTML = p.zenMode
+      ? 'Zen <span style="font-size:13px;font-weight:600;color:var(--muted)">Mode Active</span>'
+      : `${p.mmr} <span style="font-size:13px;font-weight:600;color:var(--muted)">MMR</span>`;
+    document.getElementById('tierDisplay').textContent = p.tier;
+
+    const mins = Math.min(3, p.dailySeconds / 60);
+    const offset = 169.6 * (1 - mins / 3);
+    document.getElementById('goalArc').style.strokeDashoffset = offset.toFixed(1);
+    document.getElementById('goalText').textContent = `${mins.toFixed(1)}/3m`;
+
+    document.getElementById('streakVal').textContent = `${p.streakDays}d`;
+    document.getElementById('shieldVal').textContent = p.streakShields;
+
+    const now = Date.now();
+    let dueCount = 0, masteredCount = 0;
+    SEED_ITEMS.forEach(it => {
+      const st = state.items[it.id];
+      const R = st.fsrs ? fsrsRetrievability((now - st.fsrs.lastReviewMs) / 86400000, st.fsrs.S) : 0;
+      if (R <= 0.85) dueCount++;
+      if (isMastered(st)) masteredCount++;
+    });
+    document.getElementById('dueVal').textContent = dueCount;
+    document.getElementById('masteredVal').textContent = `${masteredCount}/${SEED_ITEMS.length}`;
+
+    // Header toggles
+    const btnHanzi = document.getElementById('btnHanzi');
+    btnHanzi.textContent = `Hanzi: ${p.showHanzi ? 'On' : 'Off'}`;
+    btnHanzi.classList.toggle('active', p.showHanzi);
+
+    const btnZen = document.getElementById('btnZen');
+    btnZen.textContent = `Zen: ${p.zenMode ? 'On' : 'Off'}`;
+    btnZen.classList.toggle('active', p.zenMode);
+
+    const btnAudio = document.getElementById('btnAudioSrc');
+    btnAudio.textContent = p.audioMode === 'tts' ? 'Voice: TTS' : 'Tone Synth';
+    btnAudio.classList.toggle('active', p.audioMode === 'tts');
+
+    document.getElementById('btnVac').textContent = `Vacation: ${p.vacationMode ? 'On' : 'Off'}`;
+    document.getElementById('httpsWarn').classList.toggle('hidden', window.isSecureContext);
+
+    // 20-Tone-Pair Heatmap (4 rows x 5 cols)
+    const grid = document.getElementById('heatmapGrid');
+    grid.innerHTML = '<div class="hm-hdr"></div>' + ['+1','+2','+3','+4','+0'].map(h => `<div class="hm-hdr">${h}</div>`).join('');
+    [1,2,3,4].forEach(r => {
+      grid.innerHTML += `<div class="hm-hdr">T${r}</div>`;
+      [1,2,3,4,0].forEach(c => {
+        const id = `tp_${r}${c}`;
+        const it = ITEM_MAP[id];
+        const st = state.items[id];
+        const pct = Math.round(st.emaMastery * 100);
+        let bg = '#1b2436';
+        if (st.attempts > 0) {
+          bg = pct >= 85 ? 'rgba(34,197,94,0.28)' : pct >= 55 ? 'rgba(245,158,11,0.25)' : 'rgba(239,68,68,0.25)';
+        }
+        const btn = document.createElement('button');
+        btn.className = 'hm-cell';
+        btn.style.background = bg;
+        btn.innerHTML = `${r}+${c}<span>${st.attempts ? pct + '%' : 'new'}</span>`;
+        btn.title = `${it.pinyinSpoken} (${it.englishGloss})`;
+        btn.onclick = () => startMode('pitch_blade', [id, id, id, id, id]);
+        grid.appendChild(btn);
+      });
+    });
+  }
+
+  document.getElementById('btnHanzi').onclick = () => { state.profile.showHanzi = !state.profile.showHanzi; saveState(); renderHome(); };
+  document.getElementById('btnZen').onclick = () => { state.profile.zenMode = !state.profile.zenMode; saveState(); renderHome(); };
+  document.getElementById('btnAudioSrc').onclick = () => { state.profile.audioMode = state.profile.audioMode === 'synth' ? 'tts' : 'synth'; saveState(); renderHome(); };
+
+  window.toggleVacation = () => { state.profile.vacationMode = !state.profile.vacationMode; saveState(); renderHome(); };
+  window.exportBackup = () => {
+    const data = JSON.stringify(state);
+    if (navigator.clipboard) navigator.clipboard.writeText(data).then(() => alert('Progress JSON copied to clipboard!'));
+    else prompt('Copy your progress backup:', data);
+  };
+  window.importBackup = () => {
+    const raw = prompt('Paste exported ToneStrike JSON:');
+    if (!raw) return;
+    try { state = JSON.parse(raw); saveState(); renderHome(); alert('Progress restored!'); }
+    catch { alert('Invalid JSON.'); }
+  };
+  window.resetProgress = () => {
+    if (!confirm('Reset MMR, streak, and FSRS-6 progress?')) return;
+    state = defaultState(); saveState(); renderHome();
+  };
+
+  // Pause mic safely if phone locks or switches apps (iOS Safari requirement)
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && isRecording) stopMic(true);
+  });
+
+  // Register optional offline Service Worker if hosted over HTTPS alongside sw.js
+  if ('serviceWorker' in navigator && window.isSecureContext) {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  }
+
+  renderHome();
+})();
+</script>
+</body>
+</html>
